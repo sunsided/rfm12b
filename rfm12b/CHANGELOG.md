@@ -5,6 +5,15 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+[0.1.1]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.1
+
+### Changed
+
+- The Wokwi chip of the GitHub Release connects all RFM12B parts in a project through one radio
+  channel. It no longer echoes transmissions to itself. The driver is unchanged.
+
 ## [0.1.0] - 2026-12-03
 
 [0.1.0]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.0
