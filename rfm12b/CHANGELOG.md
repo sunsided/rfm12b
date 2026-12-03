@@ -5,6 +5,14 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-03
+
+[0.1.3]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.3
+
+### Changed
+
+- The README links an example firmware for the Arduino MKR WiFi 1010. The code is unchanged.
+
 ## [0.1.2] - 2026-12-03
 
 [0.1.2]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.2
