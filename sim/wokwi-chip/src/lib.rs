@@ -2,8 +2,8 @@
 //!
 //! Pins: `VDD`, `GND`, `SDI`, `SDO`, `SCK`, `nSEL` (SPI mode 0) and `nIRQ`.
 //!
-//! Wokwi chips share no radio channel, so the chip also plays the remote station: it sends
-//! each transmission back after [`ECHO_DELAY_US`].
+//! All chips in a project share one radio channel: each chip receives what the others transmit.
+//! This works because Wokwi runs all instances of a chip in the same memory.
 
 use rfm12b_sim::Rfm12bModel;
 use std::cell::RefCell;
@@ -13,10 +13,7 @@ use wokwi_chip_ll::*;
 /// The time step of the model between SPI transfers, in microseconds.
 const TICK_US: u32 = 50;
 
-/// The pause between a transmission and its echo, in microseconds.
-const ECHO_DELAY_US: u32 = 5_000;
-
-/// The state of the chip.
+/// The state of one chip.
 struct Chip {
     /// The radio.
     model: Rfm12bModel,
@@ -26,8 +23,6 @@ struct Chip {
     select: PinId,
     /// The `nIRQ` pin.
     irq: PinId,
-    /// The timer that starts the echo.
-    echo_timer: TimerId,
     /// The byte the simulator exchanges; boxed, so its address stays put while the chip moves.
     buffer: Box<[u8; 1]>,
     /// The simulation time of the last update.
@@ -35,13 +30,13 @@ struct Chip {
 }
 
 thread_local! {
-    /// The chip, set by [`chipInit`].
-    static CHIP: RefCell<Option<Chip>> = const { RefCell::new(None) };
+    /// All chips of the project. The `user_data` of a callback is the index of its chip.
+    static CHIPS: RefCell<Vec<Chip>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Runs `f` with the chip.
-fn with_chip<R>(f: impl FnOnce(&mut Chip) -> R) -> R {
-    CHIP.with(|chip| f(chip.borrow_mut().as_mut().expect("chipInit not called")))
+/// Runs `f` with all chips and the index that `user_data` holds.
+fn with_chips<R>(user_data: *mut c_void, f: impl FnOnce(&mut [Chip], usize) -> R) -> R {
+    CHIPS.with(|chips| f(&mut chips.borrow_mut(), user_data.addr()))
 }
 
 /// Converts a string for the simulator.
@@ -50,14 +45,8 @@ fn cstr(s: &str) -> CString {
 }
 
 impl Chip {
-    /// Advances the model to the simulation time and updates `nIRQ`.
-    fn update(&mut self) {
-        // SAFETY: Plain query of the simulator clock.
-        let now = unsafe { getSimNanos() };
-        let delta = (now - self.last_ns).max(0.0);
-        self.last_ns = now;
-        self.model.advance_ns(delta as u64);
-
+    /// Sets the `nIRQ` pin to the level of the model.
+    fn update_irq(&self) {
         let level = if self.model.irq_pin() { HIGH } else { LOW };
         // SAFETY: The pin ID was obtained from the simulator in `chipInit`.
         unsafe { pinWrite(self.irq, level) };
@@ -72,28 +61,41 @@ impl Chip {
         // simulation, so the pointer stays valid until the simulator calls `on_spi_done`.
         unsafe { spiStart(self.spi, self.buffer.as_ptr(), 1) };
     }
+}
 
-    /// Handles a byte from the SPI controller.
-    fn receive(&mut self, byte: u8) {
-        let was_transmitting = self.model.is_transmitting();
-        self.model.spi_transfer(byte);
+/// Advances a chip to the simulation time. The other chips receive what it transmitted.
+fn update(chips: &mut [Chip], index: usize) {
+    let (before, rest) = chips.split_at_mut(index);
+    let [chip, after @ ..] = rest else {
+        return;
+    };
 
-        if was_transmitting && !self.model.is_transmitting() {
-            // SAFETY: The timer ID was obtained from the simulator in `chipInit`.
-            unsafe { timerStart(self.echo_timer, ECHO_DELAY_US, false) };
+    // SAFETY: Plain query of the simulator clock.
+    let now = unsafe { getSimNanos() };
+    let delta = (now - chip.last_ns).max(0.0);
+    let sent = chip.model.transmitted().len();
+    chip.last_ns = now;
+    chip.model.advance_ns(delta as u64);
+    chip.update_irq();
+
+    for &byte in &chip.model.transmitted()[sent..] {
+        for other in before.iter_mut().chain(after.iter_mut()) {
+            other.model.receive(byte);
+            other.update_irq();
         }
     }
 }
 
 /// Called after each SPI byte and after `spiStop`.
-extern "C" fn on_spi_done(_: *mut c_void, buffer: *mut u8, count: u32) {
-    with_chip(|chip| {
-        chip.update();
+extern "C" fn on_spi_done(user_data: *mut c_void, buffer: *mut u8, count: u32) {
+    with_chips(user_data, |chips, index| {
+        update(chips, index);
+        let chip = &mut chips[index];
 
         if count > 0 {
             // SAFETY: The simulator hands back our own buffer with one valid byte.
-            chip.receive(unsafe { *buffer });
-            chip.update();
+            chip.model.spi_transfer(unsafe { *buffer });
+            chip.update_irq();
         }
 
         // SAFETY: The pin ID was obtained from the simulator in `chipInit`.
@@ -104,38 +106,31 @@ extern "C" fn on_spi_done(_: *mut c_void, buffer: *mut u8, count: u32) {
 }
 
 /// Called when `nSEL` changes.
-extern "C" fn on_select_change(_: *mut c_void, _pin: PinId, value: u32) {
+extern "C" fn on_select_change(user_data: *mut c_void, _pin: PinId, value: u32) {
     if value == LOW {
-        with_chip(|chip| {
-            chip.update();
-            chip.model.spi_select();
-            chip.start_spi();
+        with_chips(user_data, |chips, index| {
+            update(chips, index);
+            chips[index].model.spi_select();
+            chips[index].start_spi();
         });
     } else {
-        let spi = with_chip(|chip| chip.spi);
-        // The simulator may call `on_spi_done` from here, so the chip must not be borrowed.
+        let spi = with_chips(user_data, |chips, index| chips[index].spi);
+        // The simulator may call `on_spi_done` from here, so the chips must not be borrowed.
         // SAFETY: The device ID was obtained from the simulator in `chipInit`.
         unsafe { spiStop(spi) };
     }
 }
 
 /// Called every [`TICK_US`].
-extern "C" fn on_tick(_: *mut c_void) {
-    with_chip(Chip::update);
-}
-
-/// Sends the last transmission back.
-extern "C" fn on_echo(_: *mut c_void) {
-    with_chip(|chip| {
-        chip.update();
-        let frame = chip.model.transmitted().to_vec();
-        chip.model.inject(&frame);
-    });
+extern "C" fn on_tick(user_data: *mut c_void) {
+    with_chips(user_data, update);
 }
 
 /// Entry point called by the simulator.
 #[unsafe(no_mangle)]
 pub extern "C" fn chipInit() {
+    let user_data = std::ptr::without_provenance(CHIPS.with(|chips| chips.borrow().len()));
+
     // SAFETY: All pointers passed to the simulator are valid for the duration of each
     // call; configs are copied by the simulator. Init functions are only called here.
     unsafe {
@@ -146,7 +141,7 @@ pub extern "C" fn chipInit() {
         let miso = pinInit(cstr("SDO").as_ptr(), INPUT);
 
         let spi = spiInit(&SPIConfig {
-            user_data: std::ptr::null(),
+            user_data,
             sck,
             mosi,
             miso,
@@ -157,19 +152,15 @@ pub extern "C" fn chipInit() {
         pinWatch(
             select,
             &WatchConfig {
-                user_data: std::ptr::null(),
+                user_data,
                 edge: BOTH,
                 pin_change: on_select_change,
             },
         );
 
         let tick_timer = timerInit(&TimerConfig {
-            user_data: std::ptr::null(),
+            user_data,
             callback: on_tick,
-        });
-        let echo_timer = timerInit(&TimerConfig {
-            user_data: std::ptr::null(),
-            callback: on_echo,
         });
 
         let chip = Chip {
@@ -177,11 +168,10 @@ pub extern "C" fn chipInit() {
             spi,
             select,
             irq,
-            echo_timer,
             buffer: Box::new([0]),
             last_ns: getSimNanos(),
         };
-        CHIP.with(|c| *c.borrow_mut() = Some(chip));
+        CHIPS.with(|chips| chips.borrow_mut().push(chip));
 
         timerStart(tick_timer, TICK_US, true);
         debugPrint(cstr("rfm12b: chip initialized").as_ptr());

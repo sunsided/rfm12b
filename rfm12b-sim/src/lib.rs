@@ -11,7 +11,8 @@
 //! the status bits with their clear rules, and `nIRQ`.
 //!
 //! The air interface consists of bytes: [`Rfm12bModel::transmitted`] returns what the model
-//! sent, and [`Rfm12bModel::inject`] sends bytes to its receiver.
+//! sent. [`Rfm12bModel::inject`] sends bytes to its receiver at the configured bit rate, and
+//! [`Rfm12bModel::receive`] sends a single byte at once.
 //!
 //! ## Not modelled
 //!
@@ -181,6 +182,21 @@ impl Rfm12bModel {
         }
     }
 
+    /// Receives a byte from the air at once. It is lost if the receiver is off.
+    pub fn receive(&mut self, byte: u8) {
+        if !self.is_receiving() || !self.configuration.ef() || !self.fifo_mode.ff() {
+            return;
+        }
+
+        if self.synchronized || self.fifo_mode.al() {
+            self.push_fifo(byte);
+        } else {
+            let first_matches = self.fifo_mode.sp() || self.previous == SYNC_BYTE_1;
+            self.synchronized = first_matches && byte == self.sync.b();
+            self.previous = byte;
+        }
+    }
+
     /// Whether the transmitter is on.
     #[must_use]
     pub fn is_transmitting(&self) -> bool {
@@ -345,24 +361,11 @@ impl Rfm12bModel {
         self.tx_ready = true;
     }
 
-    /// Receives the next injected byte. It is lost if the receiver is off.
+    /// Receives the next injected byte.
     fn receive_byte(&mut self) {
-        let Some(&byte) = self.incoming.as_slice().get(self.incoming_index) else {
-            return;
-        };
-
-        self.incoming_index += 1;
-
-        if !self.is_receiving() || !self.configuration.ef() || !self.fifo_mode.ff() {
-            return;
-        }
-
-        if self.synchronized || self.fifo_mode.al() {
-            self.push_fifo(byte);
-        } else {
-            let first_matches = self.fifo_mode.sp() || self.previous == SYNC_BYTE_1;
-            self.synchronized = first_matches && byte == self.sync.b();
-            self.previous = byte;
+        if let Some(&byte) = self.incoming.as_slice().get(self.incoming_index) {
+            self.incoming_index += 1;
+            self.receive(byte);
         }
     }
 

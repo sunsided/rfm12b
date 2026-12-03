@@ -1,14 +1,17 @@
 # RFM12B on ESP32-C3
 
-Sends `ping` once per second with the blocking `rfm12b` driver and prints the answer.
+Sends `ping` once per second from one RFM12B to another. One ESP32-C3 drives both with the async
+`rfm12b` driver, since both radios need service at the same time.
 
-| ESP32-C3 | RFM12B |
-|----------|--------|
-| GPIO4    | SCK    |
-| GPIO5    | SDI    |
-| GPIO6    | nSEL   |
-| GPIO7    | nIRQ   |
-| GPIO10   | SDO    |
+| ESP32-C3 | Sender | Receiver |
+|----------|--------|----------|
+| GPIO4    | SCK    | SCK      |
+| GPIO5    | SDI    | SDI      |
+| GPIO10   | SDO    | SDO      |
+| GPIO6    | nSEL   |          |
+| GPIO7    | nIRQ   |          |
+| GPIO3    |        | nSEL     |
+| GPIO1    |        | nIRQ     |
 
 ## Run in Wokwi
 
@@ -16,13 +19,10 @@ Sends `ping` once per second with the blocking `rfm12b` driver and prints the an
 task wokwi:test   # from the repository root
 ```
 
-The simulated radio echoes each packet.
-
 ## Run on hardware
 
 ```sh
 cargo run --release   # uses espflash
 ```
 
-Connect an antenna first. Without a second station that answers, the example prints
-`receive failed`.
+Connect an antenna to each radio first.

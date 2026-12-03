@@ -20,7 +20,10 @@ HopeRF discontinued the RFM12B in 2024. These crates are for existing modules.
 
 The model in `rfm12b-sim` runs behind fake `embedded-hal` devices in host tests and as a
 [Wokwi](https://wokwi.com) custom chip in [`sim/wokwi-chip`](sim/wokwi-chip/README.md). The
-[ESP32-C3 example](examples/esp32c3/README.md) sends a packet and receives its echo.
+[ESP32-C3 example](examples/esp32c3/README.md) sends packets from one radio to another.
+
+**[Try it in the browser](https://wokwi.com/projects/482413866370444289)**: the
+[Arduino version](examples/arduino-esp32c3/README.md) on wokwi.com.
 
 ```sh
 task ci           # all checks and tests

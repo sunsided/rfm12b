@@ -1,13 +1,16 @@
 [package]
 name = "rfm12b-example-esp32c3"
-description = "Exchanges packets with an RFM12B transceiver from an ESP32-C3"
+description = "Sends packets from one RFM12B transceiver to another with an ESP32-C3"
 version = "0.1.0"
 license = "EUPL-1.2 OR MIT OR Apache-2.0"
 edition = "2024"
 publish = false
 
 [dependencies]
-rfm12b = { path = "../../rfm12b" }
+rfm12b = { path = "../../rfm12b", features = ["async"] }
+embassy-futures = "0.1.2"
+embedded-hal = "1.0.0"
+embedded-hal-async = "1.0.0"
 embedded-hal-bus = "0.3.0"
 esp-backtrace = { version = "0.20.0", features = ["esp32c3", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32c3"] }

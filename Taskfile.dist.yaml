@@ -149,7 +149,7 @@ tasks:
       - sh: test -n "$WOKWI_CLI_TOKEN"
         msg: "WOKWI_CLI_TOKEN not set — get a token at https://wokwi.com/dashboard/ci"
     cmds:
-      - wokwi-cli . --scenario scenarios/echo.yaml --timeout 30000
+      - wokwi-cli . --scenario scenarios/packet.yaml --timeout 30000
 
   release:dry-run:
     desc: Show what a release would do (LEVEL=patch|minor|major or an exact version)

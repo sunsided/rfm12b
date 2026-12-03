@@ -4,18 +4,26 @@
   "editor": "wokwi",
   "parts": [
     { "type": "board-esp32-c3-devkitm-1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "chip-rfm12b", "id": "radio1", "top": 20, "left": 200, "attrs": {} }
+    { "type": "chip-rfm12b", "id": "sender", "top": -40, "left": 200, "attrs": {} },
+    { "type": "chip-rfm12b", "id": "receiver", "top": 100, "left": 200, "attrs": {} }
   ],
   "connections": [
     ["esp:TX", "$serialMonitor:RX", "", []],
     ["esp:RX", "$serialMonitor:TX", "", []],
-    ["esp:3V3.1", "radio1:VDD", "red", []],
-    ["esp:GND.1", "radio1:GND", "black", []],
-    ["esp:4", "radio1:SCK", "blue", []],
-    ["esp:5", "radio1:SDI", "green", []],
-    ["esp:6", "radio1:nSEL", "orange", []],
-    ["esp:7", "radio1:nIRQ", "purple", []],
-    ["esp:10", "radio1:SDO", "gray", []]
+    ["esp:3V3.1", "sender:VDD", "red", []],
+    ["esp:GND.1", "sender:GND", "black", []],
+    ["esp:4", "sender:SCK", "blue", []],
+    ["esp:5", "sender:SDI", "green", []],
+    ["esp:6", "sender:nSEL", "orange", []],
+    ["esp:7", "sender:nIRQ", "purple", []],
+    ["esp:10", "sender:SDO", "gray", []],
+    ["esp:3V3.1", "receiver:VDD", "red", []],
+    ["esp:GND.1", "receiver:GND", "black", []],
+    ["esp:4", "receiver:SCK", "blue", []],
+    ["esp:5", "receiver:SDI", "green", []],
+    ["esp:3", "receiver:nSEL", "orange", []],
+    ["esp:1", "receiver:nIRQ", "purple", []],
+    ["esp:10", "receiver:SDO", "gray", []]
   ],
   "dependencies": {}
 }

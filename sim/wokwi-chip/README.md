@@ -21,5 +21,5 @@ binary = '../../sim/wokwi-chip/rfm12b.chip.wasm'
 | `nIRQ` | Interrupt request, active low |
 | `VDD`, `GND` | Power; not modelled |
 
-Wokwi chips share no radio channel. The chip therefore sends each transmission back to its own
-receiver after 5 ms.
+All `chip-rfm12b` parts in a project share one radio channel: each chip receives what the others
+transmit. Carrier frequency, range and collisions are not modelled.

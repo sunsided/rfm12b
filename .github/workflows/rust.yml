@@ -184,4 +184,4 @@ jobs:
           token: ${{ secrets.WOKWI_CLI_TOKEN }}
           path: examples/esp32c3
           timeout: 30000
-          scenario: scenarios/echo.yaml
+          scenario: scenarios/packet.yaml
