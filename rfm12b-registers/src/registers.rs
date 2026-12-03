@@ -291,6 +291,9 @@ writable_register!(TxConfiguration, 0x9800);
 /// PLL Setting (page 24).
 ///
 /// The power-on values cover almost all applications.
+///
+/// Bit 4 is always 1. Older chips power on with 0 there (`CC67h`), and the oscillator of some of
+/// them then fails. `HopeRF`'s RF12B programming guide says to write `CC77h`, the default here.
 #[bitfield(u16, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -415,7 +418,9 @@ readable_register!(FifoRead, 0xB000);
 
 /// Status Read (page 27).
 ///
-/// A read clears the latched bits: `por`, `overrun`, `wkup`, `ext` and the interrupt of `lbd`.
+/// A read clears `por`, `wkup` and an RX FIFO overflow, and releases the interrupt of `lbd`.
+/// A TX underrun stays until the transmitter and the TX register are off, and `ext` follows
+/// the interrupt input (page 28).
 #[bitfield(u16, order = Msb)]
 #[derive(PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
