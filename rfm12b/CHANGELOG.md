@@ -5,6 +5,15 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
+[0.1.2]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.2
+
+### Changed
+
+- The README reports the first hardware test: the async driver exchanged packets between two
+  modules. The code is unchanged.
+
 ## [0.1.1] - 2026-12-03
 
 [0.1.1]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.1
