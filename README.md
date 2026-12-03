@@ -17,6 +17,10 @@
 
 HopeRF discontinued the RFM12B in 2024. These crates are for existing modules.
 
+## Example on hardware
+
+[`mkr-rfm12b`](https://github.com/sunsided/mkr-rfm12b) sends packets between two RFM12B modules on an Arduino MKR WiFi 1010.
+
 ## Emulation
 
 The model in `rfm12b-sim` runs behind fake `embedded-hal` devices in host tests and as a

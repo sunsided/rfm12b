@@ -27,6 +27,8 @@ let answer = radio.receive_frame(&LengthCrc, &mut buffer, Some(1_000))?;
 
 The `async` feature adds the same API on `embedded-hal-async` in `rfm12b::asynch`.
 
+For a complete firmware, see [`mkr-rfm12b`](https://github.com/sunsided/mkr-rfm12b): two RFM12B modules on an Arduino MKR WiFi 1010.
+
 ## Packet formats
 
 The radio has no packet engine. Choose a format per call:
