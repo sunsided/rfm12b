@@ -11,6 +11,9 @@
 
 > A typed map of the HopeRF RFM12B transceiver's command set.
 
+> **Status:** tested against a behavioral model of the chip (host tests and Wokwi), not yet
+> verified on real hardware.
+
 Each RFM12B command is one 16-bit word of fixed bits and parameter bits. This crate models them
 as registers with named fields, built on
 [`hardware-registers`](https://crates.io/crates/hardware-registers). The defaults are the

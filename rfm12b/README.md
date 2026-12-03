@@ -11,6 +11,9 @@
 
 > A platform-agnostic `no_std` driver for the HopeRF RFM12B, blocking and async.
 
+> **Status:** tested against a behavioral model of the chip (host tests and Wokwi), not yet
+> verified on real hardware.
+
 ```rust,ignore
 use rfm12b::{Band, Config, LengthCrc, Rfm12b};
 
