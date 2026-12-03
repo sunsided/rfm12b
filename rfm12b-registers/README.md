@@ -11,8 +11,9 @@
 
 > A typed map of the HopeRF RFM12B transceiver's command set.
 
-> **Status:** tested against a behavioral model of the chip (host tests and Wokwi), not yet
-> verified on real hardware.
+> **Status:** the async driver exchanged packets between two RFM12B modules at 434 MHz and
+> 9.6 kbit/s. The blocking driver, higher bit rates and the `JeeLib` format are tested against a
+> behavioral model of the chip only.
 
 Each RFM12B command is one 16-bit word of fixed bits and parameter bits. This crate models them
 as registers with named fields, built on

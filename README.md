@@ -5,8 +5,9 @@
 
 > Platform-agnostic Rust support for the HopeRF RFM12B transceiver for 433, 868 and 915 MHz.
 
-> **Status:** tested against a behavioral model of the chip (host tests and Wokwi), not yet
-> verified on real hardware.
+> **Status:** the async driver exchanged packets between two RFM12B modules at 434 MHz and
+> 9.6 kbit/s. The blocking driver, higher bit rates and the `JeeLib` format are tested against a
+> behavioral model of the chip only.
 
 | Crate                                  | Description                                                    |
 |----------------------------------------|----------------------------------------------------------------|

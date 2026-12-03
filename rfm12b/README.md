@@ -11,8 +11,9 @@
 
 > A platform-agnostic `no_std` driver for the HopeRF RFM12B, blocking and async.
 
-> **Status:** tested against a behavioral model of the chip (host tests and Wokwi), not yet
-> verified on real hardware.
+> **Status:** the async driver exchanged packets between two RFM12B modules at 434 MHz and
+> 9.6 kbit/s. The blocking driver, higher bit rates and the `JeeLib` format are tested against a
+> behavioral model of the chip only.
 
 ```rust,ignore
 use rfm12b::{Band, Config, LengthCrc, Rfm12b};
