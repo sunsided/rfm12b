@@ -1,0 +1,6 @@
+{
+  "name": "rfm12b",
+  "author": "Markus Mayer",
+  "pins": ["VDD", "GND", "SDI", "SDO", "SCK", "nSEL", "nIRQ"],
+  "controls": []
+}

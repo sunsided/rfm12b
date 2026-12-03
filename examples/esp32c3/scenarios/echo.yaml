@@ -1,0 +1,8 @@
+name: Packet and echo
+version: 1
+author: Markus Mayer
+
+steps:
+  - wait-serial: 'RFM12B init ok'
+  - wait-serial: 'sent: ping'
+  - wait-serial: 'received: ping'
