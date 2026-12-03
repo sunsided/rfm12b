@@ -1,0 +1,20 @@
+[package]
+name = "rfm12b-sim"
+description = "A behavioral model of the HopeRF RFM12B FSK transceiver, for tests and emulation"
+publish = false
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rfm12b-registers.workspace = true
+fake-bus.workspace = true
+
+[package.metadata.release]
+release = false
