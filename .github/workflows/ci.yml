@@ -76,7 +76,13 @@ jobs:
       - name: No `// ----` separator comments
         run: "! grep -rnE --include='*.rs' --exclude-dir=target --exclude-dir=.git '^[[:space:]]*//+[[:space:]]*[-=*#~_/]{4,}' ."
       - name: Absolute URLs in README files
-        run: "! grep -rnoE --include='README.md' --exclude-dir=target --exclude-dir=.git '(\\]\\(|src=\")[^)\"]*' . | grep -vE ':(\\]\\(|src=\")(https?://|#|mailto:)'"
+        # Same check as `task lint:readme`.
+        run: |
+          if grep -rnoE --include='README.md' --exclude-dir=target --exclude-dir=.git '(\]\(|src=")[^)"]*' . \
+            | grep -vE ':(\]\(|src=")(https?://|#|mailto:)'; then
+            echo "use absolute URLs for these links"
+            exit 1
+          fi
       - name: Mermaid diagrams render
         run: python3 scripts/lint-mermaid.py
         env:
