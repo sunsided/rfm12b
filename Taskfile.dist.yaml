@@ -221,7 +221,7 @@ tasks:
 
   # coverage (uploads to Codecov), semver (PR-only, fails by design until a breaking release
   # bumps the version) and the Wokwi simulation run (needs the wokwi environment and its token)
-  # stay CI-only; run their tasks by hand. `examples` still lints and builds the chip and firmware.
+  # are not part of `task ci`; run their tasks by hand. `examples` still lints and builds the chip and firmware.
   ci:
     desc: Run the CI checks locally (mirrors .github/workflows/ci.yml, except coverage, semver, the Wokwi run)
     cmds:
