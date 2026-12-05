@@ -1,4 +1,4 @@
-//! Field types of the registers.
+//! Field types of the commands.
 
 /// Declares a field enum that covers every bit pattern of its field.
 macro_rules! field_enum {
@@ -20,12 +20,22 @@ macro_rules! field_enum {
 
             /// Returns the bit pattern.
             #[must_use]
+            #[expect(
+                clippy::as_conversions,
+                reason = "reads the discriminant of a fieldless `#[repr(u8)]` enum; `From` is not const"
+            )]
             pub const fn into_bits(self) -> u8 {
                 self as u8
             }
 
             /// Returns the variant for a bit pattern. Bits outside the field are ignored.
             #[must_use]
+            #[expect(
+                clippy::as_conversions,
+                clippy::arithmetic_side_effects,
+                clippy::indexing_slicing,
+                reason = "`ALL` is not empty, so the remainder is a valid index; `u8` to `usize` is lossless"
+            )]
             pub const fn from_bits(bits: u8) -> Self {
                 // The variants cover the whole field, so their number is a power of two.
                 Self::ALL[bits as usize % Self::ALL.len()]

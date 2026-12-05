@@ -32,13 +32,17 @@ mod bus;
 
 pub use bus::{FakeDelay, FakeIrq, FakeSpi};
 
-use rfm12b_registers::{
-    Configuration, DataRate, FifoRead, FifoReset, PowerManagement, Register, SOFTWARE_RESET,
+use rfm12b_commands::{
+    Command, Configuration, DataRate, FifoRead, FifoReset, PowerManagement, SOFTWARE_RESET,
     SYNC_BYTE_1, Status, SyncPattern, TxWrite,
 };
 
 /// The longest transmission or injected byte sequence that the model stores.
 pub const AIR_CAPACITY: usize = 512;
+
+/// The duration of one byte per step of the rate parameter `R + 1`: 8 bits of 29 periods of
+/// the 10 MHz clock, in nanoseconds.
+const BYTE_NS_PER_STEP: u64 = 8 * 29 * 100;
 
 /// The capacity of the RX FIFO in bytes.
 const FIFO_CAPACITY: usize = 2;
@@ -65,13 +69,13 @@ impl Air {
     fn push(&mut self, byte: u8) {
         if let Some(slot) = self.bytes.get_mut(self.len) {
             *slot = byte;
-            self.len += 1;
+            self.len = self.len.saturating_add(1);
         }
     }
 
     /// The stored bytes.
     fn as_slice(&self) -> &[u8] {
-        &self.bytes[..self.len]
+        self.bytes.get(..self.len).unwrap_or_default()
     }
 }
 
@@ -243,7 +247,7 @@ impl Rfm12bModel {
             0 => {
                 self.spi_high = mosi;
 
-                if u16::from(mosi) << 8 == FifoRead::COMMAND {
+                if u16::from_be_bytes([mosi, 0]) == FifoRead::OPCODE {
                     self.spi_response = u16::from(self.fifo[0]);
                 }
             }
@@ -251,16 +255,16 @@ impl Rfm12bModel {
             _ => return miso,
         }
 
-        self.spi_index += 1;
+        self.spi_index = self.spi_index.saturating_add(1);
         miso
     }
 
     /// Advances the time by `ns` nanoseconds.
     pub fn advance_ns(&mut self, ns: u64) {
-        self.elapsed_ns += ns;
+        self.elapsed_ns = self.elapsed_ns.saturating_add(ns);
 
         while self.elapsed_ns >= self.byte_ns() {
-            self.elapsed_ns -= self.byte_ns();
+            self.elapsed_ns = self.elapsed_ns.saturating_sub(self.byte_ns());
             self.transmit_byte();
             self.receive_byte();
         }
@@ -268,15 +272,22 @@ impl Rfm12bModel {
 
     /// The duration of one byte at the configured bit rate.
     fn byte_ns(&self) -> u64 {
-        // One bit lasts 29 * (R + 1) periods of the 10 MHz clock, times 8 if `cs` is set.
-        let prescaler = if self.rate.cs() { 8 } else { 1 };
-        8 * 100 * 29 * prescaler * (u64::from(self.rate.r()) + 1)
+        // One bit lasts 29 * (R + 1) periods of 100 ns, times 8 if `cs` is set.
+        let per_step = if self.rate.cs() {
+            8 * BYTE_NS_PER_STEP
+        } else {
+            BYTE_NS_PER_STEP
+        };
+
+        u64::from(self.rate.r())
+            .saturating_add(1)
+            .saturating_mul(per_step)
     }
 
     /// The current status word.
     fn status(&self) -> Status {
         let ready = if self.is_receiving() {
-            self.fifo_len > 0 && self.fifo_len * 8 >= usize::from(self.fifo_mode.f())
+            self.fifo_len > 0 && self.fifo_len.saturating_mul(8) >= usize::from(self.fifo_mode.f())
         } else {
             self.is_transmitting() && self.tx_ready
         };
@@ -293,16 +304,16 @@ impl Rfm12bModel {
         // The fixed bits of the commands that the model implements lie in the first byte.
         match word & 0xFF00 {
             SOFTWARE_RESET if !self.fifo_mode.dr() => *self = Self::new(),
-            Configuration::COMMAND => self.configuration = (word & 0xFF).into(),
-            PowerManagement::COMMAND => self.set_power((word & 0xFF).into()),
-            DataRate::COMMAND => self.rate = (word & 0xFF).into(),
-            FifoReset::COMMAND => self.set_fifo_mode((word & 0xFF).into()),
-            SyncPattern::COMMAND => self.sync = (word & 0xFF).into(),
-            TxWrite::COMMAND => {
+            Configuration::OPCODE => self.configuration = (word & 0xFF).into(),
+            PowerManagement::OPCODE => self.set_power((word & 0xFF).into()),
+            DataRate::OPCODE => self.rate = (word & 0xFF).into(),
+            FifoReset::OPCODE => self.set_fifo_mode((word & 0xFF).into()),
+            SyncPattern::OPCODE => self.sync = (word & 0xFF).into(),
+            TxWrite::OPCODE => {
                 self.tx_next = Some(word.to_be_bytes()[1]);
                 self.tx_ready = false;
             }
-            FifoRead::COMMAND => self.pop_fifo(),
+            FifoRead::OPCODE => self.pop_fifo(),
             _ if word & 0x8000 == 0 => {
                 self.por = false;
                 // An underrun stays until the transmitter is off.
@@ -364,7 +375,7 @@ impl Rfm12bModel {
     /// Receives the next injected byte.
     fn receive_byte(&mut self) {
         if let Some(&byte) = self.incoming.as_slice().get(self.incoming_index) {
-            self.incoming_index += 1;
+            self.incoming_index = self.incoming_index.saturating_add(1);
             self.receive(byte);
         }
     }
@@ -373,7 +384,7 @@ impl Rfm12bModel {
     fn push_fifo(&mut self, byte: u8) {
         if let Some(slot) = self.fifo.get_mut(self.fifo_len) {
             *slot = byte;
-            self.fifo_len += 1;
+            self.fifo_len = self.fifo_len.saturating_add(1);
         } else {
             self.overrun = true;
         }

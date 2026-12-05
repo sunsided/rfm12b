@@ -1,13 +1,14 @@
-//! The commands, modelled as registers.
+//! The commands and their parameter fields.
 //!
 //! Field names follow the datasheet. The fixed bits of each command are padding here and come
-//! from [`Register::COMMAND`](crate::Register::COMMAND).
+//! from [`Command::OPCODE`](crate::Command::OPCODE).
 
 use crate::types::{
     AfcMode, AfcRange, Band, Bandwidth, ClockOutput, LnaGain, OutputPower, RssiThreshold,
     VdiResponse,
 };
 use bitfield_struct::bitfield;
+use core::num::NonZeroU32;
 
 /// Configuration Setting: frequency band, crystal load and data buffers (page 15).
 #[bitfield(u16, order = Msb)]
@@ -34,7 +35,7 @@ pub struct Configuration {
     pub x: u8,
 }
 
-writable_register!(Configuration, 0x8000);
+command!(Configuration, 0x8000, 0x00FF);
 
 /// Power Management: turns the blocks of the chip on and off (page 15).
 #[bitfield(u16, order = Msb)]
@@ -77,7 +78,7 @@ pub struct PowerManagement {
     pub dc: bool,
 }
 
-writable_register!(PowerManagement, 0x8200);
+command!(PowerManagement, 0x8200, 0x00FF);
 
 /// Frequency Setting: the carrier frequency within the band (page 17).
 ///
@@ -94,7 +95,7 @@ pub struct Frequency {
     pub f: u16,
 }
 
-writable_register!(Frequency, 0xA000);
+command!(Frequency, 0xA000, 0x0FFF);
 
 /// Data Rate: the bit rate of transmitter and receiver (page 17).
 #[bitfield(u16, order = Msb)]
@@ -113,7 +114,7 @@ pub struct DataRate {
     pub r: u8,
 }
 
-writable_register!(DataRate, 0xC600);
+command!(DataRate, 0xC600, 0x00FF);
 
 /// Receiver Control: bandwidth, gain, thresholds and the function of pin 16 (page 17).
 #[bitfield(u16, order = Msb)]
@@ -144,7 +145,7 @@ pub struct ReceiverControl {
     pub r: RssiThreshold,
 }
 
-writable_register!(ReceiverControl, 0x9000);
+command!(ReceiverControl, 0x9000, 0x07FF);
 
 /// Data Filter: clock recovery, filter type and data quality threshold (page 19).
 #[bitfield(u16, order = Msb)]
@@ -177,7 +178,7 @@ pub struct DataFilter {
     pub f: u8,
 }
 
-writable_register!(DataFilter, 0xC228);
+command!(DataFilter, 0xC228, 0x00D7);
 
 /// FIFO and Reset Mode (page 20).
 #[bitfield(u16, order = Msb)]
@@ -210,7 +211,7 @@ pub struct FifoReset {
     pub dr: bool,
 }
 
-writable_register!(FifoReset, 0xCA00);
+command!(FifoReset, 0xCA00, 0x00FF);
 
 /// Synchron Pattern: the programmable byte of the pattern (page 21).
 #[bitfield(u16, order = Msb)]
@@ -225,7 +226,7 @@ pub struct SyncPattern {
     pub b: u8,
 }
 
-writable_register!(SyncPattern, 0xCE00);
+command!(SyncPattern, 0xCE00, 0x00FF);
 
 /// AFC: automatic frequency control (page 21).
 #[bitfield(u16, order = Msb)]
@@ -260,7 +261,7 @@ pub struct Afc {
     pub en: bool,
 }
 
-writable_register!(Afc, 0xC400);
+command!(Afc, 0xC400, 0x00FF);
 
 /// TX Configuration Control: modulation and output power (page 23).
 #[bitfield(u16, order = Msb)]
@@ -286,7 +287,7 @@ pub struct TxConfiguration {
     pub p: OutputPower,
 }
 
-writable_register!(TxConfiguration, 0x9800);
+command!(TxConfiguration, 0x9800, 0x01F7);
 
 /// PLL Setting (page 24).
 ///
@@ -324,7 +325,7 @@ pub struct Pll {
     pub bw0: bool,
 }
 
-writable_register!(Pll, 0xCC12);
+command!(Pll, 0xCC12, 0x006D);
 
 /// Transmitter Register Write: the next byte to transmit (page 24).
 #[bitfield(u16, order = Msb)]
@@ -339,7 +340,7 @@ pub struct TxWrite {
     pub t: u8,
 }
 
-writable_register!(TxWrite, 0xB800);
+command!(TxWrite, 0xB800, 0x00FF);
 
 /// Wake-Up Timer: the period is `1.03 ms * M * 2^R + 0.5 ms` (page 25).
 #[bitfield(u16, order = Msb)]
@@ -358,7 +359,7 @@ pub struct WakeUpTimer {
     pub m: u8,
 }
 
-writable_register!(WakeUpTimer, 0xE000);
+command!(WakeUpTimer, 0xE000, 0x1FFF);
 
 /// Low Duty-Cycle: periodic reception with the wake-up timer (page 25).
 #[bitfield(u16, order = Msb)]
@@ -377,7 +378,7 @@ pub struct LowDutyCycle {
     pub en: bool,
 }
 
-writable_register!(LowDutyCycle, 0xC800);
+command!(LowDutyCycle, 0xC800, 0x00FF);
 
 /// Low Battery Detector and Microcontroller Clock Divider (page 26).
 #[bitfield(u16, order = Msb)]
@@ -399,7 +400,7 @@ pub struct BatteryClock {
     pub v: u8,
 }
 
-writable_register!(BatteryClock, 0xC000);
+command!(BatteryClock, 0xC000, 0x00EF);
 
 /// Receiver FIFO Read: one received byte (page 21).
 #[bitfield(u16, order = Msb)]
@@ -414,7 +415,7 @@ pub struct FifoRead {
     pub data: u8,
 }
 
-readable_register!(FifoRead, 0xB000);
+query!(FifoRead, 0xB000);
 
 /// Status Read (page 27).
 ///
@@ -484,7 +485,7 @@ pub struct Status {
     pub offs: u8,
 }
 
-readable_register!(Status, 0x0000);
+query!(Status, 0x0000);
 
 impl Frequency {
     /// The lowest valid frequency parameter.
@@ -500,7 +501,7 @@ impl Frequency {
     pub fn from_hz(band: Band, hz: u32) -> Option<Self> {
         let step = band.step_hz()?;
         let offset = hz.checked_sub(band.base_hz())?;
-        let f = u16::try_from(offset.checked_add(step / 2)? / step).ok()?;
+        let f = u16::try_from(offset.checked_add(step / 2)?.checked_div(step)?).ok()?;
 
         (Self::MIN..=Self::MAX)
             .contains(&f)
@@ -511,7 +512,9 @@ impl Frequency {
     #[must_use]
     pub fn hz(&self, band: Band) -> Option<u32> {
         // At most 900 MHz + 4095 * 7.5 kHz, which fits into 32 bits.
-        Some(band.base_hz() + u32::from(self.f()) * band.step_hz()?)
+        u32::from(self.f())
+            .checked_mul(band.step_hz()?)?
+            .checked_add(band.base_hz())
     }
 }
 
@@ -528,7 +531,7 @@ impl DataRate {
         [(false, 1), (true, 8)]
             .into_iter()
             .find_map(|(cs, prescaler)| {
-                let divider = bps.checked_mul(29 * prescaler)?;
+                let divider = bps.checked_mul(29)?.checked_mul(prescaler)?;
                 let steps = Self::REFERENCE
                     .checked_add(divider / 2)?
                     .checked_div(divider)?;
@@ -545,7 +548,13 @@ impl DataRate {
     #[must_use]
     pub fn bps(&self) -> u32 {
         let prescaler = if self.cs() { 8 } else { 1 };
-        Self::REFERENCE / (29 * prescaler * (u32::from(self.r()) + 1))
+        // At most 29 * 8 * 128, so the multiplications never saturate.
+        let divider = u32::from(self.r())
+            .saturating_add(1)
+            .saturating_mul(29)
+            .saturating_mul(prescaler);
+
+        Self::REFERENCE / NonZeroU32::new(divider).unwrap_or(NonZeroU32::MIN)
     }
 }
 
@@ -560,7 +569,7 @@ impl TxConfiguration {
         }
 
         // 1 to 16 steps of 15 kHz.
-        let steps = (khz + 7) / 15;
-        Some(self.with_m(steps - 1))
+        let steps = khz.saturating_add(7) / 15;
+        Some(self.with_m(steps.checked_sub(1)?))
     }
 }

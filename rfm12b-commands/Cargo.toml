@@ -1,8 +1,8 @@
 [package]
-name = "rfm12b-registers"
+name = "rfm12b-commands"
 description = "A typed map of the HopeRF RFM12B FSK transceiver commands"
 categories = ["embedded", "hardware-support", "no-std"]
-keywords = ["embedded-hal", "rfm12b", "radio", "fsk", "registers"]
+keywords = ["embedded-hal", "rfm12b", "radio", "fsk", "commands"]
 readme = "README.md"
 version.workspace = true
 authors.workspace = true
@@ -20,14 +20,11 @@ defmt = ["dep:defmt"]
 [dependencies]
 bitfield-struct.workspace = true
 defmt = { workspace = true, optional = true }
-hardware-registers.workspace = true
+hardware-commands.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
-
-[package.metadata.release]
-tag = false
-pre-release-replacements = [
-    { file = "CHANGELOG.md", search = "## \\[Unreleased\\]", replace = "## [Unreleased]\n\n## [{{version}}] - {{date}}\n\n[{{version}}]: https://github.com/sunsided/rfm12b/releases/tag/v{{version}}", exactly = 1 },
-]

@@ -11,9 +11,9 @@
 macro_rules! define_driver {
     ($spi:path, $irq:path, $delay:path, $doc:literal, [$($async:tt)?], [$($await:tt)*]) => {
         use $crate::{BYTE_TIMEOUT_MS, Config, Error, FrameError, Framing, MAX_SPURIOUS, POWER_ON_MS, PREAMBLE};
-        use rfm12b_registers::{
-            FifoRead, FifoReset, LowDutyCycle, Pll, PowerManagement, ReadableRegister, Status,
-            SYNC_BYTE_1, TxWrite, WritableRegister,
+        use rfm12b_commands::{
+            CommandWord, FifoRead, FifoReset, LowDutyCycle, Pll, PowerManagement, Query, Status,
+            SYNC_BYTE_1, TryFromBits, TxWrite,
         };
 
         #[doc = $doc]
@@ -76,15 +76,15 @@ macro_rules! define_driver {
             pub $($async)? fn configure(&mut self, config: Config) -> Result<(), Error<SPI::Error, IRQ::Error>> {
                 self.config = config;
                 self.idle() $($await)* ?;
-                self.write_register(config.frequency) $($await)* ?;
-                self.write_register(config.data_rate) $($await)* ?;
-                self.write_register(config.receiver) $($await)* ?;
-                self.write_register(config.data_filter) $($await)* ?;
-                self.write_register(config.sync) $($await)* ?;
-                self.write_register(config.afc) $($await)* ?;
-                self.write_register(config.tx) $($await)* ?;
-                self.write_register(Pll::new()) $($await)* ?;
-                self.write_register(LowDutyCycle::new()) $($await)*
+                self.send(config.frequency) $($await)* ?;
+                self.send(config.data_rate) $($await)* ?;
+                self.send(config.receiver) $($await)* ?;
+                self.send(config.data_filter) $($await)* ?;
+                self.send(config.sync) $($await)* ?;
+                self.send(config.afc) $($await)* ?;
+                self.send(config.tx) $($await)* ?;
+                self.send(Pll::new()) $($await)* ?;
+                self.send(LowDutyCycle::new()) $($await)*
             }
 
             /// Turns the transmitter and the receiver off. The crystal oscillator stays on.
@@ -92,9 +92,9 @@ macro_rules! define_driver {
             /// # Errors
             /// Returns [`Error::Spi`] if the bus fails.
             pub $($async)? fn idle(&mut self) -> Result<(), Error<SPI::Error, IRQ::Error>> {
-                self.write_register(PowerManagement::new().with_dc(true)) $($await)* ?;
-                self.write_register(self.config.configuration.with_el(false).with_ef(true)) $($await)* ?;
-                self.write_register(FifoReset::new().with_dr(true)) $($await)*
+                self.send(PowerManagement::new().with_dc(true)) $($await)* ?;
+                self.send(self.config.configuration.with_el(false).with_ef(true)) $($await)* ?;
+                self.send(FifoReset::new().with_dr(true)) $($await)*
             }
 
             /// Turns all blocks off, including the crystal oscillator.
@@ -106,7 +106,7 @@ macro_rules! define_driver {
             /// Returns [`Error::Spi`] if the bus fails.
             pub $($async)? fn sleep(&mut self) -> Result<(), Error<SPI::Error, IRQ::Error>> {
                 self.idle() $($await)* ?;
-                self.write_register(PowerManagement::new().with_dc(true).with_ex(false)) $($await)*
+                self.send(PowerManagement::new().with_dc(true).with_ex(false)) $($await)*
             }
 
             /// Transmits raw bytes after a preamble and the synchron pattern.
@@ -183,31 +183,38 @@ macro_rules! define_driver {
             /// # Errors
             /// Returns [`Error::Spi`] if the bus fails.
             pub $($async)? fn status(&mut self) -> Result<Status, Error<SPI::Error, IRQ::Error>> {
-                self.read_register() $($await)*
+                self.query::<Status>() $($await)*
             }
 
-            /// Reads a register.
+            /// Sends a query and decodes the word that the radio shifts out at the same time.
+            ///
+            /// Only [`Status`] and [`FifoRead`] are queries.
             ///
             /// # Errors
             /// Returns [`Error::Spi`] if the bus fails.
-            pub $($async)? fn read_register<R: ReadableRegister>(&mut self) -> Result<R, Error<SPI::Error, IRQ::Error>> {
-                let mut word = R::COMMAND.to_be_bytes();
+            pub $($async)? fn query<Q>(&mut self) -> Result<Q::Response, Error<SPI::Error, IRQ::Error>>
+            where
+                Q: Query<Opcode = u16, Raw = u16>,
+                Q::Response: TryFromBits<u16, Error = core::convert::Infallible>,
+            {
+                let mut word = Q::OPCODE.to_be_bytes();
                 self.spi.transfer_in_place(&mut word) $($await)* .map_err(Error::Spi)?;
-                Ok(R::from_bits(u16::from_be_bytes(word)))
+                let Ok(response) = Q::decode(&u16::from_be_bytes(word));
+                Ok(response)
             }
 
-            /// Writes a register.
+            /// Sends a command.
             ///
-            /// The driver does not track these writes. [`configure`](Self::configure) and
-            /// [`idle`](Self::idle) overwrite the registers that they cover.
+            /// The driver does not track these commands. [`configure`](Self::configure) and
+            /// [`idle`](Self::idle) overwrite the settings that they cover.
             ///
             /// # Errors
             /// Returns [`Error::Spi`] if the bus fails.
-            pub $($async)? fn write_register<R: WritableRegister>(
+            pub $($async)? fn send<C: CommandWord>(
                 &mut self,
-                register: R,
+                command: C,
             ) -> Result<(), Error<SPI::Error, IRQ::Error>> {
-                let word = register.command().to_be_bytes();
+                let word = command.word().to_be_bytes();
                 self.spi.write(&word) $($await)* .map_err(Error::Spi)
             }
 
@@ -237,8 +244,8 @@ macro_rules! define_driver {
                 &mut self,
                 bytes: impl Iterator<Item = u8>,
             ) -> Result<(), Error<SPI::Error, IRQ::Error>> {
-                self.write_register(self.config.configuration.with_el(true).with_ef(true)) $($await)* ?;
-                self.write_register(PowerManagement::new().with_dc(true).with_et(true)) $($await)* ?;
+                self.send(self.config.configuration.with_el(true).with_ef(true)) $($await)* ?;
+                self.send(PowerManagement::new().with_dc(true).with_et(true)) $($await)* ?;
 
                 // The last byte is a dummy: the radio turns off while it is on the air.
                 let frame = [PREAMBLE, SYNC_BYTE_1, self.config.sync.b()]
@@ -248,7 +255,7 @@ macro_rules! define_driver {
 
                 for byte in frame {
                     self.wait_until_ready(Some(BYTE_TIMEOUT_MS), Error::Underrun) $($await)* ?;
-                    self.write_register(TxWrite::new().with_t(byte)) $($await)* ?;
+                    self.send(TxWrite::new().with_t(byte)) $($await)* ?;
                 }
 
                 self.wait_until_ready(Some(BYTE_TIMEOUT_MS), Error::Underrun) $($await)*
@@ -276,15 +283,16 @@ macro_rules! define_driver {
                 frame_len: impl Fn(&[u8]) -> Result<Option<usize>, FrameError>,
             ) -> Result<usize, Error<SPI::Error, IRQ::Error>> {
                 // A rising edge of `ff` restarts the synchron pattern recognition.
-                self.write_register(FifoReset::new().with_dr(true)) $($await)* ?;
-                self.write_register(PowerManagement::new().with_dc(true).with_er(true)) $($await)* ?;
-                self.write_register(FifoReset::new().with_dr(true).with_ff(true)) $($await)* ?;
+                self.send(FifoReset::new().with_dr(true)) $($await)* ?;
+                self.send(PowerManagement::new().with_dc(true).with_er(true)) $($await)* ?;
+                self.send(FifoReset::new().with_dr(true).with_ff(true)) $($await)* ?;
 
                 let mut received = 0;
                 let mut timeout_ms = timeout_ms;
 
                 loop {
-                    let len = frame_len(&buffer[..received]).map_err(Error::Frame)?;
+                    let received_bytes = buffer.get(..received).ok_or(Error::Frame(FrameError::BufferTooSmall))?;
+                    let len = frame_len(received_bytes).map_err(Error::Frame)?;
 
                     if len.is_some_and(|len| len > buffer.len()) {
                         return Err(Error::Frame(FrameError::BufferTooSmall));
@@ -299,8 +307,8 @@ macro_rules! define_driver {
                     };
 
                     self.wait_until_ready(timeout_ms, Error::Overflow) $($await)* ?;
-                    *slot = self.read_register::<FifoRead>() $($await)* ?.data();
-                    received += 1;
+                    *slot = self.query::<FifoRead>() $($await)* ?.data();
+                    received = received.saturating_add(1);
                     timeout_ms = Some(BYTE_TIMEOUT_MS);
                 }
             }

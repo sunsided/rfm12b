@@ -93,7 +93,10 @@ fn echo(model: &RefCell<Rfm12bModel>) {
 /// Checks that transmitter and receiver are off and no interrupt is pending.
 fn assert_idle(model: &RefCell<Rfm12bModel>) {
     let model = model.borrow();
-    assert!(!model.is_transmitting() && !model.is_receiving() && model.irq_pin());
+    assert!(
+        !model.is_transmitting() && !model.is_receiving() && model.irq_pin(),
+        "radio should be idle without a pending interrupt"
+    );
 }
 
 /// Creates a driver for a model.

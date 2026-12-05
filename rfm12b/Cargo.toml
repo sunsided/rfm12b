@@ -18,7 +18,7 @@ workspace = true
 
 [features]
 async = ["dep:embassy-futures", "dep:embedded-hal-async"]
-defmt = ["dep:defmt", "rfm12b-registers/defmt"]
+defmt = ["dep:defmt", "rfm12b-commands/defmt"]
 
 [dependencies]
 bitfield-struct.workspace = true
@@ -26,17 +26,13 @@ defmt = { workspace = true, optional = true }
 embassy-futures = { workspace = true, optional = true }
 embedded-hal.workspace = true
 embedded-hal-async = { workspace = true, optional = true }
-rfm12b-registers.workspace = true
+rfm12b-commands.workspace = true
 
 [dev-dependencies]
 embassy-futures.workspace = true
 rfm12b-sim.workspace = true
+proptest.workspace = true
 
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
-
-[package.metadata.release]
-pre-release-replacements = [
-    { file = "CHANGELOG.md", search = "## \\[Unreleased\\]", replace = "## [Unreleased]\n\n## [{{version}}] - {{date}}\n\n[{{version}}]: https://github.com/sunsided/rfm12b/releases/tag/v{{version}}", exactly = 1 },
-]

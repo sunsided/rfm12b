@@ -106,9 +106,9 @@ const CRC_INIT: u16 = 0xFFFF;
 /// A frame followed by its CRC, low byte first, has the CRC `0`.
 fn crc16(crc: u16, bytes: &[u8]) -> u16 {
     bytes.iter().fold(crc, |crc, &byte| {
-        (0..8).fold(crc ^ u16::from(byte), |crc, _| {
-            let feedback = if crc & 1 == 1 { 0xA001 } else { 0 };
-            (crc >> 1) ^ feedback
+        (0..8_u8).fold(crc ^ u16::from(byte), |crc, _| {
+            let feedback = if crc & 1 == 1 { 0xA001_u16 } else { 0 };
+            (crc >> 1_u32) ^ feedback
         })
     })
 }
