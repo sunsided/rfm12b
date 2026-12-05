@@ -219,8 +219,11 @@ tasks:
       - cmd: cargo llvm-cov --workspace --all-features --lcov --output-path lcov.info {{.CLI_ARGS}}
         if: '[ "{{.NEXTEST}}" = "no" ]'
 
+  # coverage (uploads to Codecov), semver (PR-only, fails by design until a breaking release
+  # bumps the version) and the Wokwi simulation run (needs the wokwi environment and its token)
+  # are not part of `task ci`; run their tasks by hand. `examples` still lints and builds the chip and firmware.
   ci:
-    desc: Run the CI checks locally (mirrors .github/workflows/ci.yml)
+    desc: Run the CI checks locally (mirrors .github/workflows/ci.yml, except coverage, semver, the Wokwi run)
     cmds:
       - task: lint:branch
       - task: fmt:check
