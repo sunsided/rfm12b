@@ -205,7 +205,8 @@ tasks:
       - sh: cargo semver-checks --version
         msg: "cargo-semver-checks not found - cargo install --locked cargo-semver-checks"
     cmds:
-      - cargo semver-checks --workspace
+      # rfm12b-commands is not on crates.io yet, so there is no baseline. Drop after its first release.
+      - cargo semver-checks --workspace --exclude rfm12b-commands
 
   coverage:
     desc: Coverage report (lcov.info, gitignored; HTML with -- --html)
