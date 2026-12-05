@@ -5,6 +5,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/sunsided/rfm12b/compare/rfm12b-commands-v0.1.3...rfm12b-commands-v0.2.0) - 2026-12-05
+
 Renamed from `rfm12b-registers`; the history below is the history of `rfm12b-registers`.
 
 ### Changed
