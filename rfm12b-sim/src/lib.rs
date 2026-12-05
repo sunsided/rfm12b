@@ -248,7 +248,9 @@ impl Rfm12bModel {
                 self.spi_high = mosi;
 
                 if u16::from_be_bytes([mosi, 0]) == FifoRead::OPCODE {
-                    self.spi_response = u16::from(self.fifo[0]);
+                    // An empty FIFO reads as 0, not as the byte popped last.
+                    let byte = if self.fifo_len > 0 { self.fifo[0] } else { 0 };
+                    self.spi_response = u16::from(byte);
                 }
             }
             1 => self.execute(u16::from_be_bytes([self.spi_high, mosi])),
@@ -388,5 +390,38 @@ impl Rfm12bModel {
         } else {
             self.overrun = true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Rfm12bModel;
+    use rfm12b_commands::{
+        Command, CommandWord, Configuration, FifoRead, FifoReset, PowerManagement,
+    };
+
+    /// Sends one command word over SPI and returns the second response byte.
+    fn send(model: &mut Rfm12bModel, word: u16) -> u8 {
+        let [high, low] = word.to_be_bytes();
+        model.spi_select();
+        model.spi_transfer(high);
+        model.spi_transfer(low)
+    }
+
+    #[test]
+    fn empty_fifo_reads_zero() {
+        let mut model = Rfm12bModel::new();
+        send(&mut model, Configuration::new().with_ef(true).word());
+        send(&mut model, PowerManagement::new().with_er(true).word());
+        send(
+            &mut model,
+            FifoReset::new().with_ff(true).with_al(true).word(),
+        );
+        model.receive(0x5A);
+        model.receive(0xA5);
+
+        assert_eq!(send(&mut model, FifoRead::OPCODE), 0x5A);
+        assert_eq!(send(&mut model, FifoRead::OPCODE), 0xA5);
+        assert_eq!(send(&mut model, FifoRead::OPCODE), 0);
     }
 }
