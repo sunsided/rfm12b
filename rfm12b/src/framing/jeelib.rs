@@ -89,7 +89,7 @@ impl Framing for JeeLib {
     fn frame_len(&self, received: &[u8]) -> Result<Option<usize>, FrameError> {
         match received.get(1).copied().map(usize::from) {
             Some(len) if len > Self::MAX_PAYLOAD => Err(FrameError::PayloadTooLong),
-            len => Ok(len.map(|len| len + Self::OVERHEAD)),
+            len => Ok(len.map(|len| len.saturating_add(Self::OVERHEAD))),
         }
     }
 

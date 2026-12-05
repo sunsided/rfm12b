@@ -52,6 +52,11 @@
 // Enables the `doc_cfg` feature when the `docsrs` configuration attribute is defined.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
+/// Doctests for the code examples in README.md (not part of the API).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+mod readme_doctests {}
+
 #[cfg(feature = "async")]
 #[cfg_attr(docsrs, doc(cfg(feature = "async")))]
 pub mod asynch;
@@ -63,8 +68,8 @@ mod framing;
 pub use blocking::Rfm12b;
 pub use config::Config;
 pub use framing::{FrameError, Framing, Header, JeeLib, JeePacket, LengthCrc};
-pub use rfm12b_registers as registers;
-pub use rfm12b_registers::{Band, Bandwidth, OutputPower};
+pub use rfm12b_commands as commands;
+pub use rfm12b_commands::{Band, Bandwidth, OutputPower};
 
 /// The longest power-on reset, in milliseconds (datasheet page 11).
 const POWER_ON_MS: u32 = 100;

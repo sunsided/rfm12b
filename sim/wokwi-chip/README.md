@@ -1,6 +1,6 @@
 # RFM12B Wokwi custom chip
 
-Wraps the [`rfm12b-sim`](../../rfm12b-sim) model into a
+Wraps the [`rfm12b-sim`](https://github.com/sunsided/rfm12b/tree/main/rfm12b-sim) model into a
 [Wokwi custom chip](https://docs.wokwi.com/chips-api/getting-started).
 
 ```sh

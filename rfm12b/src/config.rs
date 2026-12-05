@@ -1,6 +1,6 @@
 //! The radio settings.
 
-use rfm12b_registers::{
+use rfm12b_commands::{
     Afc, AfcMode, AfcRange, Band, Bandwidth, Configuration, DataFilter, DataRate, Frequency,
     OutputPower, ReceiverControl, RssiThreshold, SyncPattern, TxConfiguration,
 };
@@ -11,7 +11,7 @@ use rfm12b_registers::{
 /// are those of JeeLib: 49.2 kbit/s, 90 kHz deviation, 134 kHz bandwidth, synchron pattern
 /// `2Dh D4h`.
 ///
-/// The methods cover the usual settings. For everything else, change the registers directly.
+/// The methods cover the usual settings. For everything else, change the commands directly.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Config {
@@ -105,19 +105,19 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rfm12b_registers::WritableRegister;
+    use rfm12b_commands::CommandWord;
 
     /// The words that `rf12_initialize` of JeeLib sends.
     #[test]
     fn defaults_match_jeelib() {
         let config = Config::new(Band::Mhz868);
         let configuration = config.configuration.with_el(true).with_ef(true);
-        assert_eq!(configuration.command(), 0x80E7);
-        assert_eq!(config.frequency.command(), 0xA640);
-        assert_eq!(config.data_rate.command(), 0xC606);
-        assert_eq!(config.receiver.command(), 0x94A2);
-        assert_eq!(config.data_filter.command(), 0xC2AC);
-        assert_eq!(config.afc.command(), 0xC483);
-        assert_eq!(config.tx.command(), 0x9850);
+        assert_eq!(configuration.word(), 0x80E7);
+        assert_eq!(config.frequency.word(), 0xA640);
+        assert_eq!(config.data_rate.word(), 0xC606);
+        assert_eq!(config.receiver.word(), 0x94A2);
+        assert_eq!(config.data_filter.word(), 0xC2AC);
+        assert_eq!(config.afc.word(), 0xC483);
+        assert_eq!(config.tx.word(), 0x9850);
     }
 }

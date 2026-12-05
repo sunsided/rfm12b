@@ -5,6 +5,18 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- [**breaking**] `Rfm12b::read_register::<R>()` is now `Rfm12b::query::<Q>()`. It takes a
+  `hardware_commands::Query` (`Status` or `FifoRead`) and returns its response.
+- [**breaking**] `Rfm12b::write_register(r)` is now `Rfm12b::send(c)`. It takes any
+  `rfm12b_commands::CommandWord`.
+- Both changes apply to the blocking and the async driver. They follow the move of
+  `rfm12b-registers` from `hardware-registers` to `hardware-commands`.
+- [**breaking**] The command crate is now `rfm12b-commands` (formerly `rfm12b-registers`).
+- [**breaking**] The re-export `rfm12b::registers` is now `rfm12b::commands`. There is no
+  alias for the old name.
+
 ## [0.1.3] - 2026-12-03
 
 [0.1.3]: https://github.com/sunsided/rfm12b/releases/tag/v0.1.3
