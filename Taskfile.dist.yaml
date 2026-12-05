@@ -239,6 +239,8 @@ tasks:
   examples:
     desc: Lint and build the Wokwi chip and the ESP32-C3 example, and print the firmware size
     cmds:
+      - for: [wasm32-unknown-unknown, riscv32imc-unknown-none-elf]
+        cmd: rustup target list --installed | grep -qx {{.ITEM}} || rustup target add {{.ITEM}}
       - task: wokwi:lint
       - task: wokwi:build
       - llvm-size examples/esp32c3/target/riscv32imc-unknown-none-elf/release/rfm12b-example-esp32c3
