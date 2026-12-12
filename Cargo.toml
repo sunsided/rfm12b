@@ -17,7 +17,7 @@ defmt = "1.0.1"
 embassy-futures = "0.1.2"
 embedded-hal = "1.0.0"
 embedded-hal-async = "1.0.0"
-fake-bus = "0.1.0"
+fake-bus = "0.2.0"
 proptest = "1.11.0"
 hardware-commands = "0.1.0"
 rfm12b-commands = { version = "0.2.0", path = "rfm12b-commands" }
